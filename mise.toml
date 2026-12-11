@@ -2,14 +2,16 @@
 PROJECT_NAME = "dotnet-modular-monolith-template"
 
 [tools]
-uv = "0.12"
-"pipx:pre-commit" = "4.6"
+pre-commit = "4.7"
 dotnet = "10.0.401"
 "dotnet:dotnet-ef" = "10.0.12"
 
+[settings]
+experimental = true
+
 [task_config]
 includes = [
-  "git::ssh://git@github.com/jterral/my-mise-tasks.git//tasks/precommit",
+  "git::https://github.com/jterral/mise-tasks.git//tasks/precommit?ref=v4.1.0",
 ]
 
 [tasks."dotnet:build"]
