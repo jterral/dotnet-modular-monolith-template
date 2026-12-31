@@ -2,7 +2,7 @@
 PROJECT_NAME = "dotnet-modular-monolith-template"
 
 [tools]
-pre-commit = "4.7"
+prek = "0.6"
 dotnet = "10.0.401"
 "dotnet:dotnet-ef" = "10.0.12"
 
@@ -11,41 +11,7 @@ experimental = true
 
 [task_config]
 includes = [
-  "git::https://github.com/jterral/mise-tasks.git//tasks/precommit?ref=v4.1.0",
+  "git::https://github.com/jterral/mise-tasks.git//tasks/dotnet?ref=v5",
+  "git::https://github.com/jterral/mise-tasks.git//tasks/pre-commit?ref=v5",
+  ".mise-tasks",
 ]
-
-[tasks."dotnet:build"]
-description = "Build the solution"
-run = "dotnet build"
-
-[tasks."dotnet:clean"]
-description = "Clean build outputs"
-run = "dotnet clean"
-
-[tasks."dotnet:ci:tests"]
-description = "Run all tests as part of the CI pipeline"
-run = [
-  "dotnet test --no-build --project tests/Architecture.Tests",
-  "dotnet test --no-build --project tests/Domain.UnitTests",
-  "dotnet test --no-build --project tests/Application.UnitTests",
-  "dotnet test --no-build --project tests/Infrastructure.UnitTests",
-  "dotnet test --no-build --project tests/Infrastructure.Shared.Api.UnitTests",
-  "dotnet test --no-build --project tests/Infrastructure.DbTests",
-  "dotnet test --no-build --project tests/Foosball.Api.IntegrationTests",
-]
-
-[tasks."dotnet:ci:format"]
-description = "Verify formatting without changing files"
-run = [
-  "dotnet restore --locked-mode --configfile nuget.config",
-  "dotnet format --severity info --verify-no-changes",
-]
-
-[tasks."dotnet:foosball:db-init"]
-description = "Initialize the foosball database"
-run = """
-dotnet-ef migrations add InitialCreate \
-    --project ./src/Infrastructure/Infrastructure.csproj \
-    --startup-project ./src/Hosts/Foosball.Migrator/Foosball.Migrator.csproj \
-    --output-dir ./Foosball/Persistence/Migrations
-"""
