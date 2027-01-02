@@ -67,7 +67,7 @@ dotnet format --verify-no-changes               # stricter than CI: also checks 
 pre-commit run --all-files                      # gitleaks, whitespace, YAML
 ```
 
-CI (`.github/workflows/ci.yml`, triggered by `pull_request` only) runs three independent jobs in parallel: pre-commit; `dotnet format --no-restore --severity info --verify-no-changes`; and restore, build (with `-p:TreatWarningsAsErrors=true`, CI only) and tests. A `concurrency` group `ci-<ref>` cancels superseded runs.
+CI (`.github/workflows/ci.yml`, triggered by `pull_request` only) runs three independent jobs in parallel: the hooks, through the shared `pre-commit` workflow of `jterral/github-workflows`; `dotnet format --no-restore --severity info --verify-no-changes`; and restore, build (with `-p:TreatWarningsAsErrors=true`, CI only) and tests. A `concurrency` group `ci-<ref>` cancels superseded runs.
 
 ## Dependencies
 
@@ -88,4 +88,4 @@ CI (`.github/workflows/ci.yml`, triggered by `pull_request` only) runs three ind
 ## Conventions
 
 - C# rules live in the APM-managed skill `.claude/skills/csharp-conventions/SKILL.md` (do not edit it by hand, `apm.yml` / `apm.lock.yaml` own it): no MediatR, AutoMapper or FluentAssertions; xUnit v3 + Moq; never mock `ILogger<T>` (use `NullLogger<T>.Instance`); test naming and structure; primary constructors for dependency injection, with each parameter copied into a `private readonly` `_field` and only the field used in the body (not for records, nor for parameters only forwarded to the base class, e.g. `DbContext(options)`; see `MatchSimulationJob`).
-- Commits follow Conventional Commits, checked by a pre-commit `commit-msg` hook. Allowed types: `fix feat test ci chore refactor wip`. PR titles must be semantic **with a scope** (`.github/workflows/pr-lint.yml`).
+- Commits follow Conventional Commits, checked by a pre-commit `commit-msg` hook. Allowed types: `feat fix chore docs refactor`, the same list as the shared `pr-lint` workflow. PR titles must be semantic **with a scope** (`.github/workflows/pr-lint.yml`).
