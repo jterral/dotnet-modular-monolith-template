@@ -57,17 +57,19 @@ A foosball (table football) league: `Player` (name + Elo rating) and `Match` (fi
 The SDK is pinned to 10.0.401 (`mise.toml` and `global.json`). Tests run on **Microsoft.Testing.Platform** (`global.json`), so `dotnet test` takes MTP options, not VSTest ones.
 
 ```bash
-dotnet build
+mise run dotnet:build --solution ModularMonolith.slnx
 dotnet test                                     # all tests
 dotnet test --project tests/Architecture.Tests  # one project
 dotnet test --project tests/Architecture.Tests --filter-method "*Domain_Always_HasNoDependencyOnApplication"  # one test
 mise run dotnet:ci:tests                        # the test commands CI runs
 mise run dotnet:ci:format                       # the format checks CI runs (style + analyzers, severity info)
 dotnet format --verify-no-changes               # stricter than CI: also checks whitespace and charset
-pre-commit run --all-files                      # gitleaks, whitespace, YAML
+mise run pre-commit:run-all                     # gitleaks, whitespace, YAML (prek)
 ```
 
 CI (`.github/workflows/ci.yml`, triggered by `pull_request` only) runs three independent jobs in parallel: pre-commit; `dotnet format --no-restore --severity info --verify-no-changes`; and restore, build (with `-p:TreatWarningsAsErrors=true`, CI only) and tests. A `concurrency` group `ci-<ref>` cancels superseded runs.
+
+Tools and tasks come from `mise` (`mise.toml`): `dotnet:build`, `dotnet:lint` and `pre-commit:*` are shared tasks from `jterral/mise-tasks`; tasks specific to this repository live in `.mise-tasks/`.
 
 ## Dependencies
 
@@ -78,11 +80,11 @@ CI (`.github/workflows/ci.yml`, triggered by `pull_request` only) runs three ind
 
 - `Architecture.Tests` (ArchUnitNET) already enforce layer direction, `internal` handlers, `*CommandHandler` / `*QueryHandler` suffixes, `*Validator` classes living in Application, entities not being records, and the `Infrastructure.Shared.Api` boundaries (Domain, Application and Infrastructure never depend on it, it depends on none of them). `ProjectReferenceTests` reads the `.csproj` files (ArchUnitNET only sees types) to check that only hosts reference an `Infrastructure.Shared.*` project. Rules use `.WithoutRequiringPositiveResults()` so they pass on the empty template.
 - Rules that need a matching type (handler in the same namespace as its command/query, `IValueObject` being a sealed record) are inert on the empty template and activate on their own once such a type exists. There is no `Skip` to remove.
-- `Infrastructure.Shared.Api.UnitTests` (`$(AssemblyName).UnitTests` naming) covers the `Infrastructure.Shared.Api` project, which exposes its internals to it. A new `Infrastructure.Shared.<Technology>` project gets its own `.UnitTests` project, and every test project is listed explicitly in `ModularMonolith.slnx`, `.github/workflows/ci.yml` and `mise.toml` (`dotnet:ci:tests`): add it to all three.
+- `Infrastructure.Shared.Api.UnitTests` (`$(AssemblyName).UnitTests` naming) covers the `Infrastructure.Shared.Api` project, which exposes its internals to it. A new `Infrastructure.Shared.<Technology>` project gets its own `.UnitTests` project, and every test project is listed explicitly in `ModularMonolith.slnx`, `.github/workflows/ci.yml` and `.mise-tasks/dotnet/ci/tests.sh` (`dotnet:ci:tests`): add it to all three.
 - `Application` exposes its internals to `Application.UnitTests`, and `Infrastructure` to `Infrastructure.UnitTests` and `Infrastructure.DbTests` (`InternalsVisibleTo`), which is how the `internal` helpers, behaviors and dispatcher are tested. Both also expose them to `DynamicProxyGenAssembly2` so Moq can mock internal types; types used as generic arguments of a mocked interface must be `public` in the test project.
 - Use Moq for dependencies, except for `IDomainEventHandler<T>`: Moq intercepts its default interface method, so tests use small real handler classes.
 - `Infrastructure.DbTests` run against in-memory SQLite: no Docker or external database needed. `ApplicationDbContextTests` pin the domain event semantics described above.
-- `Foosball.Api.IntegrationTests` runs the real `Foosball.Api` host in memory (`WebApplicationFactory<Program>`; `Foosball.Api` exposes its internals to it) against a throwaway SQLite file migrated through the `IModuleInitializer`s, and without the referee so the data is deterministic. It covers what no unit test sees: the `UsePathBase` + versioning + endpoint mapping, the OpenAPI document, the health checks and the exception handler (through a test-only `IEndpoint` that throws). Each test builds its own host and database. A new API host gets its own `<Host>.IntegrationTests` project, listed like the others in `ModularMonolith.slnx`, `ci.yml` and `mise.toml`.
+- `Foosball.Api.IntegrationTests` runs the real `Foosball.Api` host in memory (`WebApplicationFactory<Program>`; `Foosball.Api` exposes its internals to it) against a throwaway SQLite file migrated through the `IModuleInitializer`s, and without the referee so the data is deterministic. It covers what no unit test sees: the `UsePathBase` + versioning + endpoint mapping, the OpenAPI document, the health checks and the exception handler (through a test-only `IEndpoint` that throws). Each test builds its own host and database. A new API host gets its own `<Host>.IntegrationTests` project, listed like the others in `ModularMonolith.slnx`, `ci.yml` and `.mise-tasks/dotnet/ci/tests.sh`.
 - `Testing.Shared` holds helpers shared by every test project (`AssertEx`).
 
 ## Conventions
